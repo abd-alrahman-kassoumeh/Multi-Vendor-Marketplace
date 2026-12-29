@@ -16,7 +16,7 @@ class ProductController extends Controller
     {
         $products = Product::with(['tags' , 'vendor'])->get();
 
-        return view('products.index' , ['products' => $products]);
+        return view('home' , ['products' => $products]);
     }
 
     public function show(Product $product): View

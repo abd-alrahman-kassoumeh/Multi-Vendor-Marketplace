@@ -4,15 +4,13 @@ use App\Http\Controllers\ProductController;
 use App\Models\Product;
 use Illuminate\Support\Facades\Route;
 
-// Route::view('/', 'welcome')->name('home');
-
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 });
 
 require __DIR__.'/settings.php';
 
-Route::get('/' , [ProductController::class , 'index'])->name('products.index');
+Route::get('/' , [ProductController::class , 'index'])->name('home');
 Route::get('/products/{product}' , [ProductController::class , 'show'])->name('products.show');
 Route::middleware('auth')->group(function () {
     Route::get('/products/create' , [ProductController::class , 'create'])
