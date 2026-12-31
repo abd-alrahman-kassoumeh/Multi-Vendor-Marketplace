@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreProductRequest;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
@@ -12,16 +13,16 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    public function index(): View
+    public function index(): JsonResponse
     {
-        $products = Product::with(['tags' , 'vendor'])->get();
+        $products = Product::latest()->with(['tags' , 'vendor'])->get();
 
-        return view('home' , ['products' => $products]);
+        return response()->json($products);
     }
 
-    public function show(Product $product): View
+    public function show(Product $product): JsonResponse
     {
-        return view('products.show' , ['product' => $product]);
+        return response()->json($product->load(['tags' , 'vendor']));
     }
 
     public function create(): View
@@ -29,17 +30,21 @@ class ProductController extends Controller
         return view('products.create');
     }
 
-    public function store(StoreProductRequest $request): RedirectResponse
+    public function store(StoreProductRequest $request): JsonResponse
     {
         $validatedData = $request->validated();
 
-        DB::transaction(function () use ($validatedData) {
+        $product = DB::transaction(function () use ($validatedData): Product {
             $product = Auth::user()->vendor->products()->create(Arr::except($validatedData , 'tags'));
 
             $product->addTags($validatedData);
+
+            return $product;
         });
 
-        return redirect()->route('home');
+        return response()->json([
+            'message' => 'Product created successfully',
+            'product' => $product->load(['tags' , 'vendor'])]);
     }
 
     public function edit(Product $product): View
@@ -47,7 +52,7 @@ class ProductController extends Controller
         return view('products.edit' , ['product' => $product]);
     }
 
-    public function update(StoreProductRequest $request , Product $product): RedirectResponse
+    public function update(StoreProductRequest $request , Product $product): JsonResponse
     {
         $validatedData = $request->validated();
 
@@ -59,13 +64,15 @@ class ProductController extends Controller
             $product->addTags($validatedData);
         });
 
-        return redirect()->route('home');
+        return response()->json([
+            'message' => 'Product updated successfully',
+            'product' => $product->load(['tags' , 'vendor'])]);
     }
 
-    public function destroy(Product $product): RedirectResponse
+    public function destroy(Product $product): JsonResponse
     {
-        Product::destroy($product->id);
+        $product->delete();
 
-        return redirect()->route('products.myProducts');
+        return response()->json(['message' => 'Product deleted successfully']);
     }
 }

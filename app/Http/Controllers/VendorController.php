@@ -4,24 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreVendorRequest;
 use App\Models\Vendor;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class VendorController extends Controller
 {
-    public function index(): View
+    public function index(): JsonResponse
     {
         $vendors = Vendor::latest()->with('user')->get();
 
-        return view('vendors.index' , ['vendors' => $vendors]);
+        return response()->json($vendors);
     }
 
-    public function show(Vendor $vendor): View
+    public function show(Vendor $vendor): JsonResponse
     {
-        $products = $vendor->products;
+        $vendor->load(['user' , 'products']);
 
-        return view('vendors.show' , ['vendor' => $vendor , 'products' => $products]);
+        return response()->json($vendor);
     }
 
     public function create(): View
@@ -29,13 +30,16 @@ class VendorController extends Controller
         return view('vendors.create');
     }
 
-    public function store(StoreVendorRequest $request): RedirectResponse
+    public function store(StoreVendorRequest $request): JsonResponse
     {
         $validatedData = $request->validated();
 
         $vendor = $request->user()->vendor()->create($validatedData);
 
-        return redirect()->route('vendors.show' , ['vendor' => $vendor]);
+        return response()->json([
+            'message' => 'Vendor created successfully',
+            'vendor' => $vendor
+        ]);
     }
 
     public function edit(Vendor $vendor): View
@@ -43,12 +47,22 @@ class VendorController extends Controller
         return view('vendors.edit' , ['vendor' => $vendor]);
     }
 
-    public function update(StoreVendorRequest $request , Vendor $vendor): RedirectResponse
+    public function update(StoreVendorRequest $request , Vendor $vendor): JsonResponse
     {
         $validatedData = $request->validated();
 
         $vendor->update($validatedData);
 
-        return redirect()->route('vendors.show' , ['vendor' => $vendor]);
+        return response()->json([
+            'message' => 'Vendor updated successfully',
+            'vendor' => $vendor
+        ]);
+    }
+
+    public function destroy(Vendor $vendor): JsonResponse
+    {
+        $vendor->delete();
+
+        return response()->json(['message' => 'Vendor deleted successfully']);
     }
 }
